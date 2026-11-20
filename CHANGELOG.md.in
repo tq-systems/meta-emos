@@ -6,3 +6,6 @@
 - linux-em: update to 6.18.63
 - core-qa: update app versions
 - nginx: update to v1.30.8
+
+### Fixed
+- em-firewall: allow unlimited restarts

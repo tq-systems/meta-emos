@@ -3,6 +3,8 @@ Description=Update the firewall configuration
 Wants=network-pre.target
 Before=network-pre.target
 After=emcfg.service
+# allow unlimited service restarts
+StartLimitBurst=0
 
 [Service]
 Type=oneshot
