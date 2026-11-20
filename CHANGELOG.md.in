@@ -9,3 +9,4 @@
 
 ### Fixed
 - em-firewall: allow unlimited restarts
+- gpio-manager: redefine dbus dependency
