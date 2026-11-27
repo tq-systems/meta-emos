@@ -1,3 +1,18 @@
+## [9.1.4] - 2026-11-27
+### Added
+- em-timeguard: add new daemon to monitor system clock changes
+
+### Changed
+- linux-em: update to 6.18.63
+- core-qa: update app versions
+- nginx: update to v1.30.8
+- systemd: add acl support
+
+### Fixed
+- em-firewall: allow unlimited restarts
+- gpio-manager: redefine dbus dependency
+- annexfs: silence fsck on first mount
+
 ## [9.1.3] - 2026-11-13
 ### Added
 - em-timeguard: add new daemon to monitor system clock changes
