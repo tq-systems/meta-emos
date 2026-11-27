@@ -21,7 +21,7 @@ pkg_postinst:${PN}:libc-glibc:append:emos () {
 		-i $D${sysconfdir}/nsswitch.conf
 }
 
-PACKAGECONFIG:append:emos = " cgroupv2 sysusers xz"
+PACKAGECONFIG:append:emos = " cgroupv2 sysusers xz acl"
 EXTRA_OEMESON:append:emos = " -Dpstore=false"
 
 do_install:append:emos() {
