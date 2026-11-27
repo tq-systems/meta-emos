@@ -60,8 +60,8 @@ calc_annexfs_offset() {
 ANNEXFS_OFFSET="$(calc_annexfs_offset)"
 
 create_annexfs_dev() {
-	LOOPDEV=$(losetup -f)
-	losetup -o "${ANNEXFS_OFFSET}" "${LOOPDEV}" /dev/mmcblk0
+	LOOPDEV="$(losetup -f)" &&
+	losetup -o "${ANNEXFS_OFFSET}" "${LOOPDEV}" /dev/mmcblk0 &&
 	echo "${LOOPDEV}"
 }
 
@@ -96,8 +96,10 @@ mount_annexfs() {
 	local fsck_return="$?"
 
 	if [ "$fsck_return" -gt "1" ]; then
-		echo "Fsck found an error checking em-annexfs: $fsck_return" >> /run/em/fsck.log
-		echo "$fsck_return" >> /run/em/fsck_status
+		if annexfs_exists; then
+			echo "Fsck found an error checking em-annexfs: $fsck_return" >> /run/em/fsck.log
+			echo "$fsck_return" >> /run/em/fsck_status
+		fi
 		return 1
 	fi
 
@@ -105,13 +107,14 @@ mount_annexfs() {
 }
 
 if ! [ -e "${ANNEXFS_DEVICE}" ]; then
-	ANNEXFS_DEVICE="$(create_annexfs_dev)"
+	ANNEXFS_DEVICE="$(create_annexfs_dev)" || \
+		frontend_warning_and_exit "error: setting up loop device failed. Running without factory-reset-protected storage."
 fi
 
 create_new_annexfs() {
-	ANNEXFS_TOTAL_BLOCKS="$(cat /sys/block/mmcblk0/size)"
-	ANNEXFS_TOTAL_BYTES=$(( ANNEXFS_TOTAL_BLOCKS * ANNEXFS_FS_BLOCKSIZE ))
-	ANNEXFS_FREE_BYTES=$(( ANNEXFS_TOTAL_BYTES - ANNEXFS_OFFSET ))
+	ANNEXFS_EMMC_BLOCKS="$(cat /sys/block/mmcblk0/size)"
+	ANNEXFS_EMMC_BYTES=$(( ANNEXFS_EMMC_BLOCKS * 512 ))
+	ANNEXFS_FREE_BYTES=$(( ANNEXFS_EMMC_BYTES - ANNEXFS_OFFSET ))
 
 	if [ "${ANNEXFS_FREE_BYTES}" -lt "${ANNEXFS_FS_BYTES}" ]; then
 		frontend_warning_and_exit "error: Not enough free space for the filesystem. Running without factory-reset-protected storage."
@@ -132,6 +135,6 @@ if ! mount_annexfs; then
 	create_new_annexfs
 
 	if ! mount_annexfs; then
-		log_kmsg "error: mounting filesystem failed."
+		frontend_warning_and_exit "error: mounting newly created filesystem failed. Running without factory-reset-protected storage."
 	fi
 fi
