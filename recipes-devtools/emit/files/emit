@@ -21,6 +21,11 @@ from yaml.loader import SafeLoader
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
+# App packages are trusted build inputs; keep full metadata (modes, symlinks)
+# on extraction and avoid the Python 3.12+ DeprecationWarning / 3.14 'data' default.
+if hasattr(tarfile, 'fully_trusted_filter'):
+	tarfile.TarFile.extraction_filter = staticmethod(tarfile.fully_trusted_filter)
+
 parser = argparse.ArgumentParser(description='Build Energy Manager bundles')
 parser.add_argument('--arch', required=True, help='CPU architecture of included app packages')
 parser.add_argument('--download-dir', default='downloads', help='Directory for app downloads')
@@ -610,6 +615,29 @@ class CommandBuild(CommandCommon):
 		if os.path.getsize(self.build_image) > sizelimit:
 			raise Exception('The rootfs limit ({} B) is exceeded. Actual size is {} Bytes.'.format(sizelimit, os.path.getsize(self.build_image)))
 
+	def verbose_copy(self, src, dst):
+		print(f"{src} -> {dst}")
+		return shutil.copy2(src, dst)
+
+	def overlay_rootfs(self):
+		"""
+		Overwrite files from local dir overlay/ to tmp/root/ to be imported to
+		core-image tarfile at pack_image()
+
+		Directories are created with 0755. Files keep their mode without
+		group/other write and setuid/setgid/sticky bits (like BitBake's
+		do_unpack with umask 022), so results match for BitBake and Makefile.
+		"""
+		overlaydir = 'overlay'
+		if not os.path.isdir(overlaydir):
+			return
+		for src_dir, _, files in os.walk(overlaydir, followlinks=True):
+			dst_dir = os.path.normpath(os.path.join(self.root_dir, os.path.relpath(src_dir, overlaydir)))
+			os.makedirs(dst_dir, exist_ok=True)
+			for name in files:
+				dst = self.verbose_copy(os.path.join(src_dir, name), os.path.join(dst_dir, name))
+				os.chmod(dst, os.stat(dst).st_mode & 0o755)
+
 	def pack_image(self):
 		"""
 		Creates the rootfs image.
@@ -759,6 +787,7 @@ class CommandBuild(CommandCommon):
 		self.install_apps()
 		self.write_product_info()
 		self.write_rauc_config()
+		self.overlay_rootfs()
 		self.pack_image()
 		self.make_bundle()
 
