@@ -7,3 +7,6 @@
 - em-bundle: provide optional rootfs overlay to emit
 - em-archiver: rename shadowed archiver wrapper
 - em-archiver-common: drop unused helpers
+
+### Fixed
+- em-archiver: exclude .git from patched archives
