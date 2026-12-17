@@ -5,3 +5,4 @@
 ### Changed
 - em-timeguard: move sources to files-dir
 - em-bundle: provide optional rootfs overlay to emit
+- em-archiver: rename shadowed archiver wrapper
