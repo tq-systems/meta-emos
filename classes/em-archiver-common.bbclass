@@ -58,21 +58,6 @@ def em_archiver_copy_entry(src_path, dst_path):
     if not os.path.exists(dst_path):
         shutil.copy2(src_path, dst_path)
 
-# Check whether a staged source directory already contains non-archiver content.
-def em_archiver_srcdir_has_real_content(srcdir):
-    import os
-
-    if not srcdir or not os.path.isdir(srcdir):
-        return False
-
-    ignored = {'.', '..', '.pc', 'patches', 'temp'}
-    for entry in os.listdir(srcdir):
-        if entry in ignored:
-            continue
-        return True
-
-    return False
-
 # Build the normalized patched-source staging tree for pure file:// recipes.
 def em_archiver_seed_patched_srcdir(d):
     import os
@@ -145,45 +130,3 @@ def em_archiver_seed_patched_srcdir(d):
         bb.debug(1, 'archiver: no local files found to include for %s' % d.getVar('PN'))
 
     return srcdir
-
-def em_archiver_copy_license_files(d, srcdir):
-    import os
-    import shutil
-
-    licenses = (d.getVar('LIC_FILES_CHKSUM') or '').split()
-    if not licenses:
-        return
-
-    archiver_workdir = d.getVar('ARCHIVER_WORKDIR')
-    archiver_root = os.path.realpath(archiver_workdir) if archiver_workdir else None
-
-    copied = False
-    seen = set()
-    for spec in licenses:
-        lic_uri = spec.split(';', 1)[0]
-        scheme, _, path, _, _, _ = bb.fetch2.decodeurl(lic_uri)
-        if scheme != 'file':
-            continue
-
-        real_path = os.path.realpath(path)
-        if archiver_root and real_path.startswith(archiver_root):
-            continue
-
-        if not os.path.exists(real_path):
-            bb.warn('archiver: referenced license file "%s" for %s not found and cannot be copied into the archive' % (path, d.getVar('PN')))
-            continue
-
-        bb.utils.mkdirhier(srcdir)
-        dest_dir = os.path.join(srcdir, 'licenses')
-        bb.utils.mkdirhier(dest_dir)
-
-        dest = os.path.join(dest_dir, os.path.basename(real_path))
-        if dest in seen:
-            continue
-
-        shutil.copy2(real_path, dest)
-        seen.add(dest)
-        copied = True
-
-    if not copied:
-        bb.debug(1, 'archiver: no external license references copied for %s' % d.getVar('PN'))
