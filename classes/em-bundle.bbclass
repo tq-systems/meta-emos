@@ -51,6 +51,16 @@ PACKAGE_ARCH = "${MACHINE_ARCH}"
 
 SRC_URI = "${EM_BUNDLE_SPEC_URI} ${EM_BUNDLE_MIGRATION_URI}"
 
+# Optional rootfs overlay: <recipe dir>/${BPN}/overlay/ is unpacked to ${B}/overlay,
+# where emit picks it up. The recipe is reparsed when the directory appears or disappears.
+python () {
+    overlay = os.path.join(d.getVar('FILE_DIRNAME'), d.getVar('BPN'), 'overlay')
+    bb.parse.mark_dependency(d, overlay)
+    if os.path.isdir(overlay):
+        d.appendVar('SRC_URI', ' file://overlay;subdir=build')
+}
+do_unpack[cleandirs] += "${B}/overlay"
+
 EMIT_DOWNLOAD_DIR = "${DL_DIR}/apps"
 EMIT = "emit \
     --download-dir ${EMIT_DOWNLOAD_DIR} \

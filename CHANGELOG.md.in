@@ -1,3 +1,7 @@
 ## [{{ version }}]
+### Added
+- emit: overlay rootfs files
+
 ### Changed
 - em-timeguard: move sources to files-dir
+- em-bundle: provide optional rootfs overlay to emit
